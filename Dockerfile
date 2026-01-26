@@ -4,7 +4,7 @@ COPY pom.xml .
 COPY src ./src
 RUN mvn -DskipTests clean package
 
-FROM eclipse-temurin:17-jre
+FROM openjdk:17-jdk
 WORKDIR /app
 COPY --from=build /app/target/*.jar app.jar
 ENV PORT=10000
