@@ -1,14 +1,25 @@
-# Step 1: Use Eclipse Temurin as a parent image (for OpenJDK)
-FROM eclipse-temurin:17-jdk
-
-# Step 2: Set the working directory inside the container
+# ---------- Build stage ----------
+FROM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /app
 
-# Step 3: Copy the JAR file from the local machine into the container
-COPY target/IALR-0.0.1-SNAPSHOT.jar /app/IALR-0.0.1-SNAPSHOT.jar
+# Copy build files first (better caching)
+COPY pom.xml .
+COPY mvnw .
+COPY .mvn .mvn
+RUN chmod +x mvnw || true
 
-# Step 4: Expose port 8080 (Spring Boot runs on port 8080 by default)
+# Download dependencies
+RUN mvn -q -DskipTests dependency:go-offline
+
+# Copy source and build
+COPY src src
+RUN mvn -DskipTests package
+
+# ---------- Run stage ----------
+FROM eclipse-temurin:17-jre
+WORKDIR /app
+
+COPY --from=build /app/target/*.jar app.jar
+
 EXPOSE 8080
-
-# Step 5: Run the JAR file when the container starts
-ENTRYPOINT ["java", "-jar", "/app/IALR-0.0.1-SNAPSHOT.jar"]
+ENTRYPOINT ["java","-jar","/app/app.jar"]
